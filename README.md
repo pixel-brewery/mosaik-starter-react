@@ -53,9 +53,9 @@ Update this starter's framework independently, regenerate its lockfile with npm 
 
 ### Mosaik package updates
 
-`.github/dependabot.yml` checks every Monday for Mosaik, framework, tooling and GitHub Actions updates, including major versions. It groups `@pixel-brewery/mosaik-*` updates into one pull request and changes the exact manifest and lockfile versions together. Framework and toolchain updates remain separate.
+`.github/dependabot.yml` checks every Monday for Mosaik, framework, tooling and GitHub Actions updates, including major versions. It groups `@pixel-brewery/mosaik-*` updates into one pull request and updates the committed lockfile while retaining `latest` Mosaik declarations. Framework and toolchain updates remain separate.
 
-CI requires matching exact stable Mosaik declarations in the manifest and lockfile root, plus one consistent release across all direct and nested resolved Mosaik packages, then runs the checks below. Mixed or partly published releases remain blocked. Green Dependabot pull requests merge automatically: once every required check passes, `.github/workflows/dependabot-merge.yml` squash-merges the pull request and dispatches CI on `main` with the merge commit. See [dependency automation](docs/dependabot.md).
+CI requires matching Mosaik declarations in the manifest and lockfile root: all `latest`, or one exact stable release as used by exported runtime profiles. All direct and nested resolved Mosaik packages must use one consistent stable release, matching the declaration when exact, before the checks below run. Mixed or partly published releases remain blocked. Green Dependabot pull requests merge automatically: once every required check passes, `.github/workflows/dependabot-merge.yml` squash-merges the pull request and dispatches CI on `main` with the merge commit. See [dependency automation](docs/dependabot.md).
 
 For automatic Dependabot authentication, grant this repository **Read** access in each Mosaik package's **Manage Actions access** settings. No long-lived Dependabot package token is needed. See [automatic Dependabot access to GitHub registries](https://docs.github.com/en/code-security/concepts/supply-chain-security/automatic-dependabot-access-to-github-registries). This does not replace the package-read token needed for local installation.
 
