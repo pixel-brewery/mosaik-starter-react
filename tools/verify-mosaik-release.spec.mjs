@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { verifyMosaikRelease } from './verify-mosaik-release.mjs';
 // #endregion
 
-function fixture() {
-  const dependencies = { '@pixel-brewery/mosaik-icons': '0.1.185', '@pixel-brewery/mosaik-themes': '0.1.185' };
+function fixture(declaration = 'latest') {
+  const dependencies = { '@pixel-brewery/mosaik-icons': declaration, '@pixel-brewery/mosaik-themes': declaration };
   return {
     manifest: { dependencies: { ...dependencies }, devDependencies: { tool: '1.0.0' } },
     lock: {
@@ -20,9 +20,9 @@ function fixture() {
   };
 }
 
-test('accepts one exact stable direct and nested release without changing metadata', () => {
+for (const declaration of ['latest', '0.1.185']) test(`accepts ${declaration} declarations with one stable direct and nested release without changing metadata`, () => {
   // Arrange
-  const { manifest, lock } = fixture();
+  const { manifest, lock } = fixture(declaration);
   const before = JSON.stringify({ manifest, lock });
   // Act
   const version = verifyMosaikRelease(manifest, lock);
@@ -32,13 +32,26 @@ test('accepts one exact stable direct and nested release without changing metada
 });
 
 for (const [name, alter] of [
-  ['latest tag', ({ manifest }) => { manifest.dependencies['@pixel-brewery/mosaik-icons'] = 'latest'; }],
+  ['mixed latest and exact declarations', ({ manifest }) => { manifest.dependencies['@pixel-brewery/mosaik-icons'] = '0.1.185'; }],
   ['version range', ({ manifest }) => { manifest.dependencies['@pixel-brewery/mosaik-icons'] = '^0.1.185'; }],
-  ['prerelease', ({ manifest }) => { manifest.dependencies['@pixel-brewery/mosaik-icons'] = '0.1.185-beta.1'; }],
-  ['mixed declarations', ({ manifest }) => { manifest.dependencies['@pixel-brewery/mosaik-themes'] = '0.1.186'; }],
+  ['resolved prerelease', ({ lock }) => {
+    for (const [path, dependency] of Object.entries(lock.packages)) {
+      if (path !== '') dependency.version = '0.1.185-beta.1';
+    }
+  }],
+  ['mixed exact declarations', ({ manifest, lock }) => {
+    manifest.dependencies['@pixel-brewery/mosaik-icons'] = '0.1.185';
+    manifest.dependencies['@pixel-brewery/mosaik-themes'] = '0.1.186';
+    lock.packages[''].dependencies = { ...manifest.dependencies };
+  }],
+  ['exact declarations differing from the resolved release', ({ manifest, lock }) => {
+    for (const name of Object.keys(manifest.dependencies)) manifest.dependencies[name] = '0.1.186';
+    lock.packages[''].dependencies = { ...manifest.dependencies };
+  }],
   ['missing lockfile declaration', ({ lock }) => { delete lock.packages[''].dependencies['@pixel-brewery/mosaik-themes']; }],
-  ['extra lockfile declaration', ({ lock }) => { lock.packages[''].dependencies['@pixel-brewery/mosaik-core'] = '0.1.185'; }],
-  ['changed dependency group', ({ lock }) => { lock.packages[''].devDependencies['@pixel-brewery/mosaik-themes'] = '0.1.185'; delete lock.packages[''].dependencies['@pixel-brewery/mosaik-themes']; }],
+  ['extra lockfile declaration', ({ lock }) => { lock.packages[''].dependencies['@pixel-brewery/mosaik-core'] = 'latest'; }],
+  ['changed dependency group', ({ lock }) => { lock.packages[''].devDependencies['@pixel-brewery/mosaik-themes'] = 'latest'; delete lock.packages[''].dependencies['@pixel-brewery/mosaik-themes']; }],
+  ['mismatched lockfile declaration', ({ lock }) => { lock.packages[''].dependencies['@pixel-brewery/mosaik-themes'] = '0.1.185'; }],
   ['wrong root specification', ({ lock }) => { lock.packages[''].dependencies['@pixel-brewery/mosaik-themes'] = '*'; }],
   ['missing installed direct package', ({ lock }) => { delete lock.packages['node_modules/@pixel-brewery/mosaik-themes']; }],
   ['mixed resolved direct release', ({ lock }) => { lock.packages['node_modules/@pixel-brewery/mosaik-themes'].version = '0.1.186'; }],

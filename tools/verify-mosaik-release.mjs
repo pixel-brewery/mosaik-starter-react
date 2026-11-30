@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // #endregion
 
 /**
- * Verifies exact declarations and one coherent resolved Mosaik release.
+ * Verifies coherent latest or exact declarations and one resolved stable Mosaik release.
  * @param manifest - Parsed npm package manifest.
  * @param lock - Parsed npm version-three lockfile.
  * @returns The common exact stable Mosaik version.
@@ -26,13 +26,16 @@ export function verifyMosaikRelease(manifest, lock) {
   assert.deepEqual(lockedEntries.map(([name]) => name).sort(), dependencies.map(([name]) => name).sort(),
     'Manifest and lockfile root must contain the same direct Mosaik package set');
   const stable = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
-  const version = dependencies[0][1];
-  assert.match(version, stable, 'Declare an exact stable Mosaik release');
+  const version = lock.packages[`node_modules/${dependencies[0][0]}`]?.version;
+  assert.match(version, stable, 'Lock an exact stable Mosaik release');
+  const declaration = dependencies[0][1];
+  assert(declaration === 'latest' || declaration === version,
+    'Declare latest or the locked stable Mosaik release');
   for (const group of groups) {
     for (const [name, declared] of Object.entries(manifest[group] ?? {})) {
       if (!name.startsWith('@pixel-brewery/mosaik-')) continue;
-      assert.equal(declared, version, `${name} must declare Mosaik ${version}`);
-      assert.equal(root[group]?.[name], version, `${name} lockfile root must match its declaration`);
+      assert.equal(declared, declaration, `${name} must declare Mosaik ${declaration}`);
+      assert.equal(root[group]?.[name], declaration, `${name} lockfile root must match its declaration`);
       assert.equal(lock.packages[`node_modules/${name}`]?.version, version, `${name} must lock Mosaik ${version}`);
     }
   }
@@ -47,5 +50,5 @@ export function verifyMosaikRelease(manifest, lock) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
   const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-  console.log(`Mosaik ${verifyMosaikRelease(manifest, lock)}: exact manifest and lockfile family are consistent`);
+  console.log(`Mosaik ${verifyMosaikRelease(manifest, lock)}: manifest declarations and lockfile family are consistent`);
 }
